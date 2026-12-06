@@ -8,11 +8,12 @@ from pathlib import Path
 import os
 
 from auth import ensure_users, login, user_of
-from db import ensure_db
+from db import ensure_db, credit_reconcile
 from seed import seed_data
 from session_util import COOKIE, TOKEN_HDR, current_user, require_login, require_write
 from services.policy import policy_bundle
 from services import GATE_MOD
+from services import crates_svc, racks_svc, milks_svc
 
 FRONTEND = Path(os.environ.get("LAB_FRONTEND") or str(Path(__file__).resolve().parents[1] / "frontend"))
 
@@ -128,6 +129,147 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         except PermissionError:
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
+
+    # ---- 出厂作废信用闭环：灯/对账/复核/归档/冲销集合（只读，登录可见） ----
+    if method == "GET" and path == "/api/credit/light":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(gate.factory_light(req.query.get("ref") or "")) + (None, None, None)
+    if method == "GET" and path == "/api/credit/reconcile":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(credit_reconcile()) + (None, None, None)
+    if method == "GET" and path == "/api/credit/review":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(crates_svc.review_bundle()) + (None, None, None)
+    if method == "GET" and path == "/api/credit/archive":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(crates_svc.archive_crippled()) + (None, None, None)
+    if method == "GET" and path == "/api/credit/reversals":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(crates_svc.list_reversals()) + (None, None, None)
+    if method == "GET" and path == "/api/credit/crates-view":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(crates_svc.list_credit_view()) + (None, None, None)
+    if method == "GET" and path == "/api/racks/available":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(racks_svc.available_set()) + (None, None, None)
+    if method == "GET" and path == "/api/milks/reversal-set":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(milks_svc.reversal_set(req.query.get("tank_no") or None)) + (None, None, None)
+
+    # ---- 木箱作废详情（写明缺冲销/缺恢复） ----
+    if method == "GET" and path.startswith("/api/crates/") and path.endswith("/void-detail"):
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        parts = [p for p in path.split("/") if p]
+        try:
+            item_id = int(parts[2])
+        except Exception:
+            return json_bytes({"error": "bad id"}, 400) + (None, None, None)
+        detail = crates_svc.void_detail(item_id)
+        if detail is None:
+            return json_bytes({"error": "记录不存在"}, 404) + (None, None, None)
+        return json_bytes(detail) + (None, None, None)
+
+    # ---- 木箱作废写口：mode=alpha 甲案同事务三齐；mode=beta 乙案意图快照 ----
+    if method == "POST" and path.startswith("/api/crates/") and path.endswith("/void"):
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        parts = [p for p in path.split("/") if p]
+        try:
+            item_id = int(parts[2])
+        except Exception:
+            return json_bytes({"error": "bad id"}, 400) + (None, None, None)
+        mode = str((body or {}).get("mode") or "alpha")
+        reason = str((body or {}).get("reason") or "")
+        try:
+            if mode == "beta":
+                result = {"intent": crates_svc.register_void_intent(item_id, u["username"], reason)}
+            else:
+                closed = crates_svc.void_crate(item_id, u["username"], reason)
+                result = {
+                    "item": closed["crate"],
+                    "reversal": closed["reversal"],
+                    "release": closed["release"],
+                    "rack": closed["rack"],
+                    "detail": closed["detail"],
+                }
+        except crates_svc.VoidConflict as e:
+            return json_bytes({"error": str(e), "code": e.code, "missing": e.missing}, 409) + (None, None, None)
+        except crates_svc.CreditRejected as e:
+            return json_bytes({"error": str(e), "code": e.code, "missing": e.missing}, 400) + (None, None, None)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes(result) + (None, None, None)
+
+    # ---- 复核附页：残废补正（同事务补齐三证） ----
+    if method == "POST" and path.startswith("/api/crates/") and path.endswith("/repair"):
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        parts = [p for p in path.split("/") if p]
+        try:
+            item_id = int(parts[2])
+        except Exception:
+            return json_bytes({"error": "bad id"}, 400) + (None, None, None)
+        try:
+            result = crates_svc.repair_crippled(item_id, u["username"])
+        except crates_svc.VoidConflict as e:
+            return json_bytes({"error": str(e), "code": e.code, "missing": e.missing}, 409) + (None, None, None)
+        except crates_svc.CreditRejected as e:
+            return json_bytes({"error": str(e), "code": e.code, "missing": e.missing}, 400) + (None, None, None)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes(result) + (None, None, None)
+
+    # ---- 乙案意图升正 ----
+    if method == "POST" and path.startswith("/api/credit/intents/") and path.endswith("/promote"):
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        parts = [p for p in path.split("/") if p]
+        try:
+            intent_id = int(parts[3])
+        except Exception:
+            return json_bytes({"error": "bad intent id"}, 400) + (None, None, None)
+        try:
+            result = crates_svc.promote_void_intent(intent_id, u["username"])
+        except crates_svc.VoidConflict as e:
+            return json_bytes({"error": str(e), "code": e.code, "missing": e.missing}, 409) + (None, None, None)
+        except crates_svc.CreditRejected as e:
+            return json_bytes({"error": str(e), "code": e.code, "missing": e.missing}, 400) + (None, None, None)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes(result) + (None, None, None)
 
     from services import API_MAP
     for slug, modname in API_MAP.items():

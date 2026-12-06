@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from db import audit, connect, now_iso
+from services.credit import CreditRejected
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
@@ -17,6 +18,51 @@ def get_item(item_id: int) -> dict[str, Any] | None:
     with connect() as conn:
         r = conn.execute("SELECT * FROM cave_rack WHERE id=?", (item_id,)).fetchone()
     return dict(r) if r else None
+
+
+def available_set(limit: int = 200) -> list[dict[str, Any]]:
+    """架改读「可出集合」：只有状态恢复为 ``可出`` 的窖位才入集。
+
+    作废被拒/半修只熄签时，窖位仍是 ``锁扣``，绝不能出现在这里（racks_svc 防假绿）。
+    """
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM cave_rack WHERE status=? ORDER BY id DESC LIMIT ?",
+            ("可出", limit),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def rack_credit(rack_no: str) -> dict[str, Any] | None:
+    """单架的可出凭证对账：架态 + rack_release 凭证 + 是否已恢复可出。"""
+    with connect() as conn:
+        rack = conn.execute("SELECT * FROM cave_rack WHERE rack_no=?", (rack_no,)).fetchone()
+        if not rack:
+            return None
+        rel = conn.execute(
+            "SELECT * FROM rack_release WHERE rack_no=? ORDER BY id DESC LIMIT 1", (rack_no,)
+        ).fetchone()
+    rack_d = dict(rack)
+    release_d = dict(rel) if rel else None
+    return {
+        "rack": rack_d,
+        "release": release_d,
+        "restored": str(rack_d.get("status") or "") == "可出" and release_d is not None,
+    }
+
+
+def restore_available_on_conn(conn, rack_id: int, actor: str,
+                              note: str = "出厂作废回冲：窖位恢复可出") -> dict[str, Any]:
+    """在作废事务连接内把窖位恢复为 ``可出``；影响行数非 1 即判缺恢复并回滚。"""
+    ts = now_iso()
+    cur = conn.execute(
+        "UPDATE cave_rack SET status='可出', note=?, updated_at=? WHERE id=?",
+        (note, ts, rack_id),
+    )
+    if cur.rowcount != 1:
+        raise CreditRejected("作废未立：缺恢复（窖位记录不存在，架无法恢复可出）", missing=["缺恢复"])
+    row = conn.execute("SELECT * FROM cave_rack WHERE id=?", (rack_id,)).fetchone()
+    return dict(row) if row else {"id": rack_id, "status": "可出"}
 
 
 def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:

@@ -19,6 +19,40 @@ def get_item(item_id: int) -> dict[str, Any] | None:
     return dict(r) if r else None
 
 
+# 收奶页读冲销集合：从正式冲销票沿 箱→熟成→架→盐渍→压榨→凝乳 链回联到奶罐。
+# 只认 crate_reversal 正式票；crate_seal 被只熄签时这里仍为空（milks_svc 防假绿）。
+_REVERSAL_SET_SQL = """
+SELECT rv.id AS reversal_id, rv.reversal_no, rv.crate_no, rv.status AS reversal_status,
+       rv.actor AS reversal_actor, rv.created_at AS reversal_at, rv.reason,
+       c.id AS seal_id, c.status AS seal_status, c.ripen_no,
+       rj.rack_no, r.id AS rack_id, r.status AS rack_status, r.brine_no,
+       b.brine_no AS linked_brine, p.press_no, cu.curd_no,
+       m.tank_no, m.farm, m.liters
+FROM crate_reversal rv
+JOIN crate_seal c ON c.crate_no = rv.crate_no
+LEFT JOIN ripen_judge rj ON rj.ripen_no = c.ripen_no
+LEFT JOIN cave_rack r ON r.rack_no = rj.rack_no
+LEFT JOIN brine_bath b ON b.brine_no = r.brine_no
+LEFT JOIN press_form p ON p.press_no = b.press_no
+LEFT JOIN curd_cut cu ON cu.curd_no = p.curd_no
+LEFT JOIN milk_tank m ON m.tank_no = cu.tank_no
+WHERE rv.status = '正式'
+"""
+
+
+def reversal_set(tank_no: str | None = None) -> list[dict[str, Any]]:
+    """收奶台读到的冲销集合（可按 tank_no 过滤）。无正式冲销票时必为空。"""
+    sql = _REVERSAL_SET_SQL
+    params: tuple[Any, ...] = ()
+    if tank_no:
+        sql += " AND m.tank_no = ?"
+        params = (tank_no,)
+    sql += " ORDER BY rv.id DESC"
+    with connect() as conn:
+        rows = conn.execute(sql, params).fetchall()
+    return [dict(r) for r in rows]
+
+
 def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     data = dict(payload or {})
     data.setdefault("status", '草稿')

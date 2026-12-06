@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>奶酪成熟窖 · 复核附页 · 冲销进度</title>
+  <link rel="stylesheet" href="/static/css/cheesecave.css" />
+</head>
+<body>
+  <div class="page-main main-pad">
+
+    <header>
+      <h1>复核附页 · 冲销进度</h1>
+      <p class="muted">跨表双写联查：crate_seal（签）× crate_reversal（冲销票）× rack_release（可出凭证）× cave_rack（窖位态）× void_intent（乙案意图）。</p>
+      <p id="session-banner" class="muted">加载会话…</p>
+    </header>
+    <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>进度总览</h2>
+        <button type="button" id="btn-refresh">刷新附页</button>
+      </div>
+      <div id="overview" class="stat-grid"><span class="muted">加载中…</span></div>
+      <div id="light-strip" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>差异清单（残废 = 签已熄但缺冲销 / 缺恢复）</h2></div>
+      <div id="discrepancies"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>跨表对账联查（全量木箱）</h2></div>
+      <div id="reconcile-table"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>正式冲销票（收奶侧冲销集合同源）</h2></div>
+      <div id="reversals-table"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>乙案作废意图（快照 + 审计，正式零改；升正后三齐）</h2></div>
+      <div id="intents-table"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>残废只读归档</h2><span class="chip warn">归档只读展示，补正走同事务写口</span></div>
+      <div id="archive-table"></div>
+    </section>
+  </div>
+  <nav class="nav-bottom"><span class="brand">奶酪成熟窖</span><a href="/milks.html">鲜奶收罐</a><a href="/curds.html">凝乳切割</a><a href="/presses.html">压榨成型</a><a href="/brines.html">盐渍</a><a href="/racks.html">上架入窖</a><a href="/flips.html">翻转巡检</a><a href="/ripenings.html">成熟终点</a><a href="/crates.html">出窖封箱</a><a href="/review.html" class="active">复核附页</a><button type="button" id="btn-logout">退出登录</button></nav>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/pages/review.js"></script>
+</body>
+</html>

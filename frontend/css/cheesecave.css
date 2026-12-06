@@ -29,6 +29,65 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .nav-bottom{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:var(--panel);border-top:1px solid var(--line);z-index:5}
 .nav-bottom a{padding:6px 10px;border-radius:8px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:12px}
 .nav-bottom a.active{border-color:var(--accent);color:var(--accent)}
-.main-pad{padding-bottom:72px}
+.main-pad{padding-bottom:104px}
 .brand{font-weight:700;color:var(--accent);margin-right:8px}
 
+/* ---- 信用闭环：行布局 / 徽章 / 小按钮 ---- */
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.row > label{flex:1 1 180px;min-width:160px}
+.row .inline-label{flex:0 1 auto;flex-direction:row;align-items:center;gap:6px;white-space:nowrap}
+.card-head .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chip.err{border-color:#b3402f;color:#a53223;background:#f7e3e0}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-link{display:inline-block;padding:8px 12px;border-radius:8px;border:1px solid var(--line);
+  color:var(--accent);text-decoration:none;font-size:13px;font-weight:600;background:var(--panel);white-space:nowrap}
+.btn-link:hover{border-color:var(--accent)}
+.btn-mini{padding:3px 9px;font-size:12px;border-radius:6px;border:1px solid var(--line);
+  background:#00000014;color:var(--text);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn-mini:hover:not(:disabled){border-color:var(--accent)}
+.btn-mini.btn-danger{background:#b3402f;border-color:#8e2f22;color:#fff}
+.btn-mini.btn-beta{background:#e0a458;border-color:#c98a3e;color:#3a2410}
+.btn-mini.btn-link-like{display:inline-block;text-decoration:none;line-height:1.5}
+.credit-table{font-size:12.5px}
+.credit-table th{white-space:nowrap;background:#0000000d}
+.credit-table td{vertical-align:top}
+.action-cell{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+tr.row-selected{background:#8a6a451c;box-shadow:inset 3px 0 0 var(--accent)}
+tr.row-crippled{background:#5a2a2a12}
+
+/* ---- 出厂灯横幅 ---- */
+.light-banner{border-radius:10px;padding:12px 14px;border:1px solid var(--line)}
+.light-banner.light-green{border-color:#7f9b62;background:#eef3e6}
+.light-banner.light-red{border-color:#c98a7d;background:#f7e4e0}
+.light-banner.light-amber{border-color:#d0a05a;background:#faf0dd}
+.light-title{font-weight:800;font-size:15px;margin-bottom:4px}
+.light-counts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.light-red-list{margin:8px 0 0;padding-left:20px;line-height:1.9}
+
+/* ---- 统计磁贴 ---- */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:stretch}
+.stat-tile{background:#0000000d;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.stat-num{font-size:1.7rem;font-weight:800;line-height:1.1}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px}
+.stat-tile.stat-warn .stat-num{color:#b06a2e}
+.stat-tile.stat-err .stat-num{color:#a53223}
+.stat-meta{grid-column:1/-1;font-size:12px;align-self:center}
+.stat-meta a{color:var(--accent)}
+.mini-table{font-size:12px}
+
+/* ---- 作废详情 / 拒因 ---- */
+.void-actions{margin-top:14px;display:grid;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
+.reason-label{flex-direction:column;gap:4px;font-size:13px}
+.detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.detail-head h3{margin:0;font-size:1.05rem}
+.detail-list{margin:10px 0 0;padding-left:20px;line-height:2}
+.detail-list .gap-line{color:#a53223}
+.reject-box{border:1px solid #c98a7d;background:#f7e4e0;border-radius:10px;
+  padding:10px 12px;margin:10px 0;color:#6e2418;line-height:1.7}
+.reject-box.reject-live{box-shadow:0 0 0 2px #b3402f33}
+.reject-missing{margin-top:6px}
+.reason-list{margin:6px 0;padding-left:20px}
+.ok-box{border:1px solid #9bb38a;background:#eef3e6;border-radius:10px;padding:10px 12px;color:#3f5a2c}
+.payload-box{max-height:280px;overflow:auto;background:#00000010;padding:8px 10px;border-radius:8px;margin:6px 0 0;
+  font-size:11.5px;white-space:pre-wrap;word-break:break-all}
+.hidden{display:none!important}

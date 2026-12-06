@@ -19,6 +19,18 @@
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
+    <section class="card credit-panel">
+      <div class="card-head">
+        <h2>收奶侧 · 出厂作废冲销集合</h2>
+        <div class="row">
+          <label class="inline-label">奶罐过滤<input id="rev-tank" type="text" placeholder="tank_no（可空）" /></label>
+          <button type="button" id="btn-rev-refresh">刷新冲销集合</button>
+          <a class="btn-link" href="/review.html">复核附页 →</a>
+        </div>
+      </div>
+      <p class="muted">读口 milks_svc.reversal_set：只认 crate_reversal 中 status='正式' 的冲销票并 JOIN 全链回奶罐。若作废只熄了 crate_seal 而冲销票没开，这里为空 —— 库存虚扣闭环未立。</p>
+      <div id="reversal-table"></div>
+    </section>
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
@@ -48,7 +60,7 @@
       <div id="triage-hint" class="muted">加载中…</div>
     </section>
   </div>
-  <nav class="nav-bottom"><span class="brand">奶酪成熟窖</span><a href="/milks.html" class="active">鲜奶收罐</a><a href="/curds.html">凝乳切割</a><a href="/presses.html">压榨成型</a><a href="/brines.html">盐渍</a><a href="/racks.html">上架入窖</a><a href="/flips.html">翻转巡检</a><a href="/ripenings.html">成熟终点</a><a href="/crates.html">出窖封箱</a><button type="button" id="btn-logout">退出登录</button></nav>
+  <nav class="nav-bottom"><span class="brand">奶酪成熟窖</span><a href="/milks.html" class="active">鲜奶收罐</a><a href="/curds.html">凝乳切割</a><a href="/presses.html">压榨成型</a><a href="/brines.html">盐渍</a><a href="/racks.html">上架入窖</a><a href="/flips.html">翻转巡检</a><a href="/ripenings.html">成熟终点</a><a href="/crates.html">出窖封箱</a><a href="/review.html">复核附页</a><button type="button" id="btn-logout">退出登录</button></nav>
   <script src="/static/js/common.js"></script>
   <script src="/static/js/pages/milks.js"></script>
 </body>

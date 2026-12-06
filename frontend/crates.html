@@ -3,24 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>奶酪成熟窖 · 出窖封箱</title>
+  <title>奶酪成熟窖 · 出窖封箱 / 出厂作废闭环</title>
   <link rel="stylesheet" href="/static/css/cheesecave.css" />
 </head>
 <body>
   <div class="page-main main-pad">
 
     <header>
-      <h1>出窖封箱</h1>
+      <h1>出窖封箱 · 出厂作废闭环</h1>
       <p class="muted">鲜奶收罐 → 凝乳切割 → 压榨成型 → 盐渍 → 上架入窖 → 翻转巡检 → 成熟终点 → 出窖封箱</p>
+      <p class="muted">作废铁律：同事务熄签 + 开冲销票 + 恢复窖位可出；缺冲销或缺恢复则废不立、整笔回滚。</p>
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
-    <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
-      <div id="data-table"></div>
+
+    <section class="card" id="light-card">
+      <div class="card-head">
+        <h2>出厂作废灯（跨表齐套总览）</h2>
+        <button type="button" id="btn-light-refresh">刷新灯号</button>
+      </div>
+      <div id="light-strip" class="light-strip"><span class="muted">加载中…</span></div>
     </section>
+
     <section class="card">
-      <h2>本工序写入</h2>
+      <div class="card-head">
+        <h2>木箱信用列表（列表无残废伪装）</h2>
+        <div class="row">
+          <a class="btn-link" href="/review.html">复核附页 · 冲销进度 →</a>
+          <button type="button" id="btn-refresh">刷新</button>
+        </div>
+      </div>
+      <p class="muted" style="margin:4px 0 8px">
+        状态：<span class="chip ok">齐套闭环</span> 签已作废且冲销票/可出凭证/架可出三齐；
+        <span class="chip err">残废</span> 签已熄但缺冲销或缺恢复（出厂灯必红，禁止冒充闭环）；
+        <span class="chip warn">乙案待升正</span> 意图已快照、正式零改；
+        <span class="chip">在链</span> 正常签发箱。
+      </p>
+      <div id="credit-table"></div>
+    </section>
+
+    <section class="card" id="void-detail-card">
+      <div class="card-head"><h2>作废详情 · 拒因写明缺冲销 / 缺恢复</h2></div>
+      <div id="void-detail"><p class="muted">点击列表行内「详情」查看该木箱的签态、冲销票、可出凭证与窖位态；点「甲案作废」将在此展示结构化拒因或闭环凭证。</p></div>
+      <div id="void-actions" class="void-actions hidden" data-write-only>
+        <label class="reason-label">作废原因（可选，写入冲销票/审计）
+          <input id="void-reason" type="text" maxlength="200" placeholder="例如：出厂质检不合格，同事务冲销并回冲窖位" />
+        </label>
+        <div class="row">
+          <button type="button" id="btn-alpha-void" class="btn-danger">甲案作废（三齐同事务，不齐整笔回滚）</button>
+          <button type="button" id="btn-beta-intent" class="btn-beta">乙案登记意图（快照+审计，正式零改）</button>
+          <button type="button" id="btn-repair" class="btn-mini hidden">残废补正（同事务补票+恢复）</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>冲销进度（复核附页摘要）</h2>
+        <a class="btn-link" href="/review.html">打开复核附页 →</a>
+      </div>
+      <div id="credit-progress" class="stat-grid"><span class="muted">加载中…</span></div>
+      <div id="reversal-mini" style="margin-top:10px"></div>
+    </section>
+
+    <section class="card">
+      <h2>本工序写入（新木箱签发 · 形态页）</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>crate_no<input name="crate_no" type="text" required /></label>
         <label>ripen_no<input name="ripen_no" type="text" required /></label>
@@ -48,7 +95,7 @@
       <div id="triage-hint" class="muted">加载中…</div>
     </section>
   </div>
-  <nav class="nav-bottom"><span class="brand">奶酪成熟窖</span><a href="/milks.html">鲜奶收罐</a><a href="/curds.html">凝乳切割</a><a href="/presses.html">压榨成型</a><a href="/brines.html">盐渍</a><a href="/racks.html">上架入窖</a><a href="/flips.html">翻转巡检</a><a href="/ripenings.html">成熟终点</a><a href="/crates.html" class="active">出窖封箱</a><button type="button" id="btn-logout">退出登录</button></nav>
+  <nav class="nav-bottom"><span class="brand">奶酪成熟窖</span><a href="/milks.html">鲜奶收罐</a><a href="/curds.html">凝乳切割</a><a href="/presses.html">压榨成型</a><a href="/brines.html">盐渍</a><a href="/racks.html">上架入窖</a><a href="/flips.html">翻转巡检</a><a href="/ripenings.html">成熟终点</a><a href="/crates.html" class="active">出窖封箱</a><a href="/review.html">复核附页</a><button type="button" id="btn-logout">退出登录</button></nav>
   <script src="/static/js/common.js"></script>
   <script src="/static/js/pages/crates.js"></script>
 </body>

@@ -29,6 +29,7 @@ window.CC = {
     let me = null;
     try { me = await this.get("/api/me"); } catch (_) { me = null; }
     if (!me || !me.user) { location.href = "/login"; return; }
+    this.user = me.user;
     const banner = document.getElementById("session-banner");
     if (banner) banner.textContent = me.user.username + " · " + me.user.role + (title ? " · " + title : "");
     if (me.user.role !== "dispatcher") {
@@ -72,6 +73,16 @@ window.CC = {
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
     return data;
+  },
+  // 不抛错：返回 {ok,status,data}，便于作废流程读取 code=VOID_INCOMPLETE 与 missing=[缺冲销/缺恢复]
+  async postRaw(url, body) {
+    const r = await fetch(url, {
+      method: "POST", credentials: "same-origin",
+      headers: this.headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify(body || {})
+    });
+    const data = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, data };
   },
   async api(method, url, body) {
     if (method === "GET") return this.get(url);
